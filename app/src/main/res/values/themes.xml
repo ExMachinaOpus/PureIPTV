@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="pure_background">#FF0E0F13</color>
     <color name="pure_primary">#FF8AB4FF</color>
 
-    <style name="Theme.PureIPTV" parent="android:Theme.Material.NoActionBar">
+    <!-- Edge-to-edge on phones (MainActivity.drawEdgeToEdge): transparent bars without a contrast
+         scrim, and (values-v30) content under a display cutout on every edge. Set here, not in code:
+         the code calls for them (Window.setStatusBarColor etc.) are deprecated in Android 15 and
+         Play flags them. -->
+    <style name="Base.Theme.PureIPTV" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/pure_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
+
+    <style name="Theme.PureIPTV" parent="Base.Theme.PureIPTV" />
 
     <style name="Theme.PureIPTV.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/pure_background</item>

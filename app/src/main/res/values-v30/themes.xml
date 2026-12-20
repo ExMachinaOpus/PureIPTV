@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "always" (API 30+) replaces "shortEdges", deprecated in Android 15. Android 9 and 10 keep
+         the default: content under a cutout in portrait, letterboxed in landscape. -->
+    <style name="Theme.PureIPTV" parent="Base.Theme.PureIPTV">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

@@ -10,12 +10,10 @@ import android.view.KeyEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import android.graphics.Color
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -48,17 +46,28 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         val formFactor = detectFormFactor(this)
-        // The app is always dark, so the system bars get light icons whatever the system theme is
-        // (the default follows the system and draws dark icons on a light-mode phone).
-        if (formFactor == FormFactor.Touch) {
-            enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        }
+        if (formFactor == FormFactor.Touch) drawEdgeToEdge()
         setContent {
             PureTheme(formFactor) {
                 PureApp()
             }
         }
         if (formFactor == FormFactor.Touch && Build.VERSION.SDK_INT >= 33) askForImportNotification()
+    }
+
+    /**
+     * Draws behind the status and navigation bars on every Android version (Android 15+ does it
+     * anyway). Not androidx's enableEdgeToEdge(): below Android 15 it sets the bar colours and the
+     * cutout mode with calls deprecated in Android 15, which Play flags. Transparent bars and the
+     * cutout mode come from the theme instead (themes.xml). The app is always dark, so the bars get
+     * light icons whatever the system theme is.
+     */
+    private fun drawEdgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
     }
 
     /**
