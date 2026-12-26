@@ -97,6 +97,9 @@ Built (first version):
   The Xtream lists have no such field. It never affects channel matching. The same rule everywhere: a typed
   field beats pattern matching (the Xtream `year` / `release_date` beat a year in the title).
 - Movies/Series = groups (Continue watching, My list, Recently added, provider categories) → poster grid.
+  All languages' groups are loaded once and picking a language filters them in memory: their counts scan
+  every title, which takes seconds on slow devices. Posters of the previous list are never left standing
+  while the next ones load; a spinner shows instead (after 300 ms, so fast devices don't flicker).
 - Search = substring over cleaned names (`match_key` / `search_key`), prefix matches first. FTS5 later.
 
 Still planned:

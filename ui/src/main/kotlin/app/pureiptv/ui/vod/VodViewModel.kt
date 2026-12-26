@@ -31,8 +31,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import app.pureiptv.core.data.db.GroupCount
@@ -44,6 +45,11 @@ data class LanguageList(val items: List<GroupCount>, val byName: Boolean) {
     /** Enough languages for the sort tile. */
     val sortable: Boolean get() = items.size > MIN_ENTRIES_TO_SORT
 }
+
+/** Which posters: group, free-text filter and order. */
+data class PageKey(val group: String, val filter: String, val sort: VodSort)
+
+class PosterPages(val key: PageKey, val items: Flow<PagingData<PosterRow>>)
 
 /** Movies or Series tab: groups on the left (continue, favorites, recent, categories), posters on the right. */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -94,7 +100,11 @@ class VodViewModel @AssistedInject constructor(
         viewModelScope.launch { user.toggleGroupsByName() }
     }
 
-    val groups: StateFlow<List<VodGroup>?> = language.debounce(150).flatMapLatest { browse.vodGroups(kind, it) }
+    /** Switching language only filters what is already loaded, so the list follows the focus at once. */
+    val groups: StateFlow<List<VodGroup>?> = combine(browse.vodGroups(kind), language, languages) { all, code, known ->
+        // Null until the languages are in too: the two lists appear together.
+        known?.let { all.of(code, it.items) }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun selectLanguage(code: String?) {
@@ -124,9 +134,17 @@ class VodViewModel @AssistedInject constructor(
 
     private val stableGroup = group.filterNotNull().distinctUntilChanged { a, b -> a.stableId() == b.stableId() }
 
-    val items: Flow<PagingData<PosterRow>> = combine(stableGroup.debounce(150), _filter.debounce(250), _sort) { g, f, s -> Triple(g, f, s) }
-        .flatMapLatest { (g, f, s) -> browse.vodItems(kind, g, f, s) }
-        .cachedIn(viewModelScope)
+    /** The list the screen should show. While [pages] is still for another one, its posters are loading. */
+    val pageKey: StateFlow<PageKey?> = combine(group, _filter, _sort) { g, f, s -> g?.let { PageKey(it.stableId(), f, s) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** A new [PosterPages] per list, so the posters of the previous list never pass for the new one's. */
+    val pages: StateFlow<PosterPages?> = combine(stableGroup.debounce(150), _filter.debounce(250), _sort) { g, f, s -> Triple(g, f, s) }
+        .transformLatest { (g, f, s) ->
+            // Cached for as long as this list is the current one (survives the trip to a details page).
+            coroutineScope { emit(PosterPages(PageKey(g.stableId(), f, s), browse.vodItems(kind, g, f, s).cachedIn(this))) }
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     fun setFilter(text: String) {
         _filter.value = text

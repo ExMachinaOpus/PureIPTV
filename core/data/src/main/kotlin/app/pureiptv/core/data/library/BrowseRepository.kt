@@ -57,6 +57,24 @@ sealed interface VodGroup {
     data class Language(val code: String, val count: Int) : VodGroup
 }
 
+/** The Movies/Series groups of all languages. */
+data class VodGroups(val shelves: List<VodGroup>, val categories: List<Entry>) {
+    /** A category and its language ([NO_LANGUAGE] when not stated). */
+    data class Entry(val language: String, val category: VodGroup.Category)
+
+    /**
+     * [language] null = everything: the special shelves, then all provider categories. A language =
+     * "All <language>" (with its number of titles from [languages]) plus the categories in that language.
+     */
+    fun of(language: String?, languages: List<GroupCount>): List<VodGroup> =
+        if (language == null) {
+            shelves + categories.map { it.category }
+        } else {
+            listOfNotNull(languages.firstOrNull { it.key == language }?.let { VodGroup.Language(language, it.count) }) +
+                categories.filter { it.language == language }.map { it.category }
+        }
+}
+
 enum class VodKind { Movies, Series }
 
 /** Order of a poster grid. Ordinals are used in SQL (BrowseDao): keep the order. */
@@ -168,27 +186,10 @@ class BrowseRepository @Inject constructor(
     }
 
     /**
-     * Groups for the Movies/Series tab. [language] null = everything: special shelves, then all
-     * provider categories. A language = "All <language>" plus the categories in that language.
+     * Groups for the Movies/Series tab, for every language at once: the counts scan all titles, which
+     * takes seconds on slow devices, so picking a language must not query again (see [VodGroups.of]).
      */
-    fun vodGroups(kind: VodKind, language: String?): Flow<List<VodGroup>> =
-        if (language == null) vodGroups(kind) else query { d, v ->
-            val categories = if (kind == VodKind.Movies) d.movieCategories(v.sourceIds, v.showAdult) else d.seriesCategories(v.sourceIds, v.showAdult)
-            combine(categories, vodLanguages(kind)) { cats, langs ->
-                val multiSource = cats.map { it.sourceId }.distinct().size > 1
-                val names = v.sources.associate { it.id to it.name }
-                val order = v.sourceIds.withIndex().associate { it.value to it.index }
-                buildList {
-                    langs.firstOrNull { it.key == language }?.let { add(VodGroup.Language(language, it.count)) }
-                    cats.filter { it.count > 0 && (it.language ?: NO_LANGUAGE) == language }
-                        .sortedBy { order[it.sourceId] ?: Int.MAX_VALUE }
-                        .forEach { add(VodGroup.Category(it.id, it.name, if (multiSource) names[it.sourceId] else null, it.count)) }
-                }
-            }
-        }
-
-    /** Groups for the Movies/Series tab: special shelves first, then provider categories. */
-    fun vodGroups(kind: VodKind): Flow<List<VodGroup>> {
+    fun vodGroups(kind: VodKind): Flow<VodGroups> {
         val prefix = if (kind == VodKind.Movies) ItemKeys.MOVIE_PREFIX else ItemKeys.SERIES_PREFIX
         val continueKeys = continueKeys(kind)
         return query { d, v ->
@@ -196,17 +197,19 @@ class BrowseRepository @Inject constructor(
             val recentCount = if (kind == VodKind.Movies) d.recentMovieCount(v.sourceIds) else d.recentSeriesCount(v.sourceIds)
             val favorites = user.favoriteKeys.map { keys -> keys.count { it.startsWith(prefix) } }
             combine(categories, recentCount, favorites, continueKeys) { cats, recent, favs, cont ->
-                val multiSource = cats.map { it.sourceId }.distinct().size > 1
                 val names = v.sources.associate { it.id to it.name }
                 val order = v.sourceIds.withIndex().associate { it.value to it.index }
-                buildList {
-                    if (cont.isNotEmpty()) add(VodGroup.ContinueWatching)
-                    if (favs > 0) add(VodGroup.Favorites)
-                    if (recent > 0) add(VodGroup.RecentlyAdded)
-                    cats.filter { it.count > 0 }
+                val multiSource = cats.map { it.sourceId }.distinct().size > 1
+                VodGroups(
+                    shelves = buildList {
+                        if (cont.isNotEmpty()) add(VodGroup.ContinueWatching)
+                        if (favs > 0) add(VodGroup.Favorites)
+                        if (recent > 0) add(VodGroup.RecentlyAdded)
+                    },
+                    categories = cats.filter { it.count > 0 }
                         .sortedBy { order[it.sourceId] ?: Int.MAX_VALUE } // stable: keeps provider order inside a source
-                        .forEach { add(VodGroup.Category(it.id, it.name, if (multiSource) names[it.sourceId] else null, it.count)) }
-                }
+                        .map { VodGroups.Entry(it.language ?: NO_LANGUAGE, VodGroup.Category(it.id, it.name, if (multiSource) names[it.sourceId] else null, it.count)) },
+                )
             }
         }
     }

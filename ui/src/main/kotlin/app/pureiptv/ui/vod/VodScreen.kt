@@ -23,6 +23,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.widthIn
 import androidx.paging.LoadState
+import androidx.paging.PagingData
+import app.pureiptv.core.data.db.PosterRow
+import kotlinx.coroutines.flow.emptyFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.paging.compose.LazyPagingItems
 import app.pureiptv.core.data.library.VodSort
 import app.pureiptv.ui.components.dpadLeavesTextField
@@ -48,6 +54,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,7 +110,12 @@ fun VodScreen(
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
-    val items = viewModel.items.collectAsLazyPagingItems()
+    val pageKey by viewModel.pageKey.collectAsStateWithLifecycle()
+    val pages by viewModel.pages.collectAsStateWithLifecycle()
+    val items = (pages?.items ?: NO_PAGES).collectAsLazyPagingItems()
+    // The posters of the chosen list aren't here yet. Not true while an import refreshes a list that is
+    // already showing: that one stays on screen.
+    val loadingPosters = pages == null || pages?.key != pageKey || (items.itemCount == 0 && items.loadState.refresh is LoadState.Loading)
     val tv = isTv
 
     if (groups?.isEmpty() == true && language == null) {
@@ -133,10 +145,11 @@ fun VodScreen(
     val postersFocus = remember { FocusRequester() }
 
     val grid: @Composable (Modifier) -> Unit = grid@{ m ->
-        // Paged items are empty for the first frame after returning to this screen; a grid composed
+        // Never the previous list's posters while the new ones load: they would pass for the new list.
+        // Also, paged items are empty for the first frame after returning to this screen; a grid composed
         // then loses its saved scroll position and the poster to refocus. Wait for the first page.
-        if (items.itemCount == 0 && items.loadState.refresh is LoadState.Loading) {
-            Box(m.fillMaxHeight())
+        if (loadingPosters) {
+            LoadingHint(m.fillMaxSize())
             return@grid
         }
         LazyVerticalGrid(
@@ -189,6 +202,16 @@ fun VodScreen(
         var postersHadFocus by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         var returnToGroups by remember { mutableStateOf(false) }
+        // Right pressed while the posters load: there is nothing to focus yet, so go there once there is.
+        var enterWhenLoaded by remember { mutableStateOf(false) }
+        LaunchedEffect(loadingPosters, enterWhenLoaded) {
+            if (!loadingPosters && enterWhenLoaded) {
+                withFrameNanos { } // the grid is placed now
+                enterWhenLoaded = false
+                runCatching { postersFocus.requestFocus() }
+            }
+        }
+        val towardsPosters = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
         BackHandler(enabled = postersOnly) {
             postersOnly = false
             returnToGroups = true
@@ -239,10 +262,16 @@ fun VodScreen(
             }
             if (!postersOnly) LazyColumn(
                 state = groupListState,
-                modifier = Modifier.width(280.dp).fillMaxHeight().enterOn(selectedGroupFocus),
+                modifier = Modifier.width(280.dp).fillMaxHeight().enterOn(selectedGroupFocus)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        enterWhenLoaded = loadingPosters && event.key == towardsPosters
+                        enterWhenLoaded
+                    },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
             ) {
+                if (groups == null) item(key = "loading") { LoadingHint(Modifier.fillMaxWidth().padding(top = 48.dp)) }
                 // Keyed by position, not by group: this list is replaced when the language changes,
                 // possibly just after focus entered it (fast Right after picking a language). With
                 // position keys the focused slot survives the swap instead of vanishing and dropping
@@ -322,7 +351,7 @@ fun VodScreen(
                         )
                     }
                 }
-                NoMatch(filter, items)
+                if (!loadingPosters) NoMatch(filter, items)
                 grid(
                     Modifier
                         .weight(1f)
@@ -371,7 +400,7 @@ fun VodScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterAndSort(filter, sort, viewModel::setFilter, viewModel::nextSort, onLeftEdge = { false }, buttonFocus = filterFocus)
             }
-            NoMatch(filter, items)
+            if (!loadingPosters) NoMatch(filter, items)
             grid(Modifier.weight(1f))
         }
         if (pickingLanguage) {
@@ -414,6 +443,19 @@ fun VodScreen(
             }
         }
     }
+}
+
+private val NO_PAGES = emptyFlow<PagingData<PosterRow>>()
+
+/** Something is loading here. Shown only after a moment: on fast devices it would just flicker. */
+@Composable
+private fun LoadingHint(modifier: Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(300)
+        visible = true
+    }
+    Box(modifier, contentAlignment = Alignment.Center) { if (visible) CircularProgressIndicator() }
 }
 
 /**
