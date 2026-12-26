@@ -74,6 +74,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Every install gets every translation. By default Play delivers only the device's languages, and
+    // the in-app language picker would then show English for all the others.
+    bundle {
+        language { enableSplit = false }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
