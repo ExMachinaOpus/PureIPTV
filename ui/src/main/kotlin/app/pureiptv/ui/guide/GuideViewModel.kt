@@ -57,7 +57,7 @@ class GuideViewModel @Inject constructor(
     private val chosenGroup = MutableStateFlow<LiveGroup?>(null)
 
     /** Countries and languages in the order picked in Live TV or here (one shared setting). */
-    val groups: StateFlow<GroupList?> = groupItems(browse, user, all = true)
+    val groups: StateFlow<GroupList?> = groupItems(browse, user, browse.liveRegions(), all = true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun toggleGroupOrder() {

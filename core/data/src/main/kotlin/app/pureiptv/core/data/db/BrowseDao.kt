@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 /** A group (region, genre) and how many visible channels it has. */
 data class GroupCount(val key: String, val count: Int)
 
+/** How many visible channels a region has in one genre. */
+data class RegionGenreCount(val region: String, val genre: String, val count: Int)
+
 /** A merged live channel as shown in lists. */
 data class ChannelRow(
     val id: Long,
@@ -69,25 +72,16 @@ interface BrowseDao {
 
     // ---- Live --------------------------------------------------------------------------------
 
+    /** Channels per country and genre: one scan of all channels answers both lists. */
     @Query(
         """
-        SELECT c.region AS `key`, COUNT(*) AS count FROM channel c
+        SELECT c.region, c.genre, COUNT(*) AS count FROM channel c
         WHERE (c.flags & :hide) = 0
           AND EXISTS (SELECT 1 FROM live_stream s WHERE s.channel_id = c.id AND s.source_id IN (:src))
-        GROUP BY c.region ORDER BY count DESC
+        GROUP BY c.region, c.genre
         """,
     )
-    fun regions(src: List<Long>, hide: Int): Flow<List<GroupCount>>
-
-    @Query(
-        """
-        SELECT c.genre AS `key`, COUNT(*) AS count FROM channel c
-        WHERE c.region = :region AND (c.flags & :hide) = 0
-          AND EXISTS (SELECT 1 FROM live_stream s WHERE s.channel_id = c.id AND s.source_id IN (:src))
-        GROUP BY c.genre ORDER BY count DESC
-        """,
-    )
-    fun genres(region: String, src: List<Long>, hide: Int): Flow<List<GroupCount>>
+    fun regionGenres(src: List<Long>, hide: Int): Flow<List<RegionGenreCount>>
 
     @Query(
         """

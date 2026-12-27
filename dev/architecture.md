@@ -89,7 +89,9 @@ Built (first version):
   shows only above more than 8 entries (`MIN_ENTRIES_TO_SORT`): a short list is easy to scan either way.
   Why an option: reviewers found the size order hard to scan for one country in a list of 100+, while
   biggest-first is still the right start for most users.
-  Selection follows focus; queries are debounced. Channels are ordered by how many streams/providers
+  Selection follows focus. Genres are counted for all countries in one query and follow at once; the
+  channel query is debounced, and a list that isn't there yet shows a spinner, never the previous
+  country's channels. Channels are ordered by how many streams/providers
   carry them (a proxy for popularity), then provider order. Each row shows what's on now when the guide
   has it.
 - Language of a title or channel: a language stated in a defined field wins (M3U `tvg-language`, read by

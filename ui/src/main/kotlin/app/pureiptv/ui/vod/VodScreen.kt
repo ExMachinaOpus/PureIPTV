@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.paging.compose.LazyPagingItems
 import app.pureiptv.core.data.library.VodSort
+import app.pureiptv.ui.components.LoadingHint
 import app.pureiptv.ui.components.dpadLeavesTextField
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +55,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -446,17 +446,6 @@ fun VodScreen(
 }
 
 private val NO_PAGES = emptyFlow<PagingData<PosterRow>>()
-
-/** Something is loading here. Shown only after a moment: on fast devices it would just flicker. */
-@Composable
-private fun LoadingHint(modifier: Modifier) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(300)
-        visible = true
-    }
-    Box(modifier, contentAlignment = Alignment.Center) { if (visible) CircularProgressIndicator() }
-}
 
 /**
  * Filter + sort above a poster grid. TV: both are buttons (OK on Filter opens the keyboard), so moving

@@ -8,6 +8,7 @@ import app.pureiptv.core.data.db.ChannelRow
 import app.pureiptv.core.data.db.ContentStore
 import app.pureiptv.core.data.db.EpisodeEntity
 import app.pureiptv.core.data.db.GroupCount
+import app.pureiptv.core.data.db.RegionGenreCount
 import app.pureiptv.core.data.db.PosterRow
 import app.pureiptv.core.data.db.ProgrammeEntity
 import app.pureiptv.core.data.db.ProgrammeHit
@@ -55,6 +56,17 @@ sealed interface VodGroup {
     data class Category(val id: Long, val name: String, val sourceName: String?, val count: Int) : VodGroup
     /** Every title in one language ("All German movies"); code [NO_LANGUAGE] = language not stated. */
     data class Language(val code: String, val count: Int) : VodGroup
+}
+
+/** The countries/languages of live channels and the genres of each, both biggest first. */
+class LiveRegions(counts: List<RegionGenreCount>) {
+    private val byRegion = counts.groupBy { it.region }
+
+    val regions: List<GroupCount> = byRegion.map { (region, genres) -> GroupCount(region, genres.sumOf { it.count }) }
+        .sortedByDescending { it.count }
+
+    fun genres(region: String): List<GroupCount> = byRegion[region].orEmpty().map { GroupCount(it.genre, it.count) }
+        .sortedByDescending { it.count }
 }
 
 /** The Movies/Series groups of all languages. */
@@ -119,9 +131,11 @@ class BrowseRepository @Inject constructor(
 
     // ---- Live --------------------------------------------------------------------------------
 
-    fun regions(): Flow<List<GroupCount>> = query { d, v -> d.regions(v.sourceIds, v.hideFlags) }
-
-    fun genres(region: String): Flow<List<GroupCount>> = query { d, v -> d.genres(region, v.sourceIds, v.hideFlags) }
+    /**
+     * Countries/languages and the genres of each, all at once: the counts scan all channels, which is
+     * slow on old devices, so moving to another country must not query again.
+     */
+    fun liveRegions(): Flow<LiveRegions> = query { d, v -> d.regionGenres(v.sourceIds, v.hideFlags) }.map(::LiveRegions)
 
     fun favoriteChannels(): Flow<List<ChannelRow>> = byKeys(user.favoriteKeys)
 

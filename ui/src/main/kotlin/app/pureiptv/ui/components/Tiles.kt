@@ -437,3 +437,14 @@ fun GroupOrderTile(byName: Boolean, onToggle: () -> Unit, modifier: Modifier = M
         trailing = "⇅",
     )
 }
+
+/** Something is loading here. Shown only after a moment: on fast devices it would just flicker. */
+@Composable
+fun LoadingHint(modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(300)
+        visible = true
+    }
+    Box(modifier, contentAlignment = Alignment.Center) { if (visible) androidx.compose.material3.CircularProgressIndicator() }
+}
