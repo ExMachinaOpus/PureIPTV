@@ -120,7 +120,9 @@
     <string name="vod_recent">Nesen pievienotie</string>
     <string name="vod_empty">Šeit vēl nekā nav.</string>
     <string name="vod_all_languages">Visas valodas</string>
+    <string name="vod_all_movies">Visas filmas</string>
     <string name="vod_all_movies_in">Visas filmas · %1$s</string>
+    <string name="vod_all_series">Visi seriāli</string>
     <string name="vod_all_series_in">Visi seriāli · %1$s</string>
     <string name="vod_filter">Filtrs</string>
     <string name="vod_filter_value">%1$s</string>

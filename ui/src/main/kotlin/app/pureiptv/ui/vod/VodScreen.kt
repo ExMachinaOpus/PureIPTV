@@ -204,9 +204,10 @@ fun VodScreen(
         var returnToGroups by remember { mutableStateOf(false) }
         // Right pressed while the posters load: there is nothing to focus yet, so go there once there is.
         var enterWhenLoaded by remember { mutableStateOf(false) }
-        LaunchedEffect(loadingPosters, enterWhenLoaded) {
+        LaunchedEffect(loadingPosters, pages, enterWhenLoaded) {
             if (!loadingPosters && enterWhenLoaded) {
                 withFrameNanos { } // the grid is placed now
+                if (viewModel.listPending) return@LaunchedEffect // still the old one
                 enterWhenLoaded = false
                 runCatching { postersFocus.requestFocus() }
             }
@@ -265,7 +266,7 @@ fun VodScreen(
                 modifier = Modifier.width(280.dp).fillMaxHeight().enterOn(selectedGroupFocus)
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        enterWhenLoaded = loadingPosters && event.key == towardsPosters
+                        enterWhenLoaded = (loadingPosters || viewModel.listPending) && event.key == towardsPosters
                         enterWhenLoaded
                     },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -510,6 +511,7 @@ fun VodGroup.label(kind: VodKind): String = when (this) {
     VodGroup.ContinueWatching -> stringResource(R.string.vod_continue)
     VodGroup.Favorites -> stringResource(R.string.vod_favorites)
     VodGroup.RecentlyAdded -> stringResource(R.string.vod_recent)
+    VodGroup.All -> stringResource(if (kind == VodKind.Movies) R.string.vod_all_movies else R.string.vod_all_series)
     is VodGroup.Category -> name
     is VodGroup.Language -> if (code == NO_LANGUAGE) {
         stringResource(if (kind == VodKind.Movies) R.string.vod_all_movies_not_stated else R.string.vod_all_series_not_stated)

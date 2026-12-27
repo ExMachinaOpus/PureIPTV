@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -71,6 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.pureiptv.core.data.db.ChannelRow
 import app.pureiptv.core.data.db.ProgrammeEntity
@@ -81,6 +85,7 @@ import app.pureiptv.ui.R
 import app.pureiptv.ui.components.ChannelLogo
 import app.pureiptv.ui.components.GroupOrderTile
 import app.pureiptv.ui.components.ListTile
+import app.pureiptv.ui.components.LoadingHint
 import app.pureiptv.ui.components.RemoteTextField
 import app.pureiptv.ui.components.Tile
 import app.pureiptv.ui.components.TileColors
@@ -93,11 +98,18 @@ import app.pureiptv.ui.components.rememberListEntry
 import app.pureiptv.ui.live.enterOn
 import app.pureiptv.ui.player.PlayRequest
 import java.util.Date
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.math.roundToInt
 
 private val LiveRed = Color(0xFFE5484D)
 private val RowHeight = 56.dp
 private val PanelHeight = 84.dp
+private val NO_PAGES = emptyFlow<PagingData<ChannelRow>>()
+/** The group and rows that were loaded last; plain, since it only changes along with what the screen reads anyway. */
+private class LoadedRows {
+    var last: Pair<LiveGroup, LazyPagingItems<ChannelRow>>? = null
+}
+
 /** Search matches in the grid. */
 private val MatchColour = Color(0xFF3B4A7A)
 
@@ -116,8 +128,33 @@ private val MatchColour = Color(0xFF3B4A7A)
 fun GuideScreen(onPlay: (PlayRequest) -> Unit, modifier: Modifier = Modifier, viewModel: GuideViewModel = hiltViewModel()) {
     val tv = isTv
     val query by viewModel.query.collectAsStateWithLifecycle()
-    val results by viewModel.results.collectAsStateWithLifecycle()
+    val found by viewModel.results.collectAsStateWithLifecycle()
+    val results = found?.hits
     val group by viewModel.group.collectAsStateWithLifecycle()
+    val pages by viewModel.pages.collectAsStateWithLifecycle()
+    val paged = (pages?.items ?: NO_PAGES).collectAsLazyPagingItems()
+    // The rows of the picked group aren't here yet. Not true while an import or the guide's clock
+    // refreshes a list that is already showing: that one stays on screen.
+    val loading = if (results != null) {
+        found?.group != group
+    } else {
+        pages == null || pages?.key?.group != group || (paged.itemCount == 0 && paged.loadState.refresh is LoadState.Loading)
+    }
+    val loaded = remember { LoadedRows() }
+    if (!loading && results == null) loaded.last = pages?.let { it.key.group to paged }
+    // With focus in the grid (an import changed the default group) the old rows stay until the new ones
+    // are here: removing them would drop the focus.
+    val kept = if (loading && results == null && viewModel.gridFocused) loaded.last else null
+    // Down pressed while the rows load: there is nothing to focus yet, so go there once there is.
+    var enterWhenLoaded by remember { mutableStateOf(false) }
+    val gridFocus = remember { FocusRequester() }
+    LaunchedEffect(loading, enterWhenLoaded) {
+        if (!loading && enterWhenLoaded) {
+            withFrameNanos { } // the grid is placed now
+            enterWhenLoaded = false
+            runCatching { gridFocus.requestFocus() }
+        }
+    }
     val groupList by viewModel.groups.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<ProgrammeHit?>(null) }
@@ -142,7 +179,11 @@ fun GuideScreen(onPlay: (PlayRequest) -> Unit, modifier: Modifier = Modifier, vi
         Box(Modifier.fillMaxWidth()) {
             // Faded, not removed: Up from the grid needs something to land on.
             Row(
-                Modifier.alpha(searchShown),
+                Modifier.alpha(searchShown).onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    enterWhenLoaded = loading && e.key == Key.DirectionDown
+                    enterWhenLoaded
+                },
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -165,7 +206,7 @@ fun GuideScreen(onPlay: (PlayRequest) -> Unit, modifier: Modifier = Modifier, vi
             if (tv) SelectedPanel(viewModel.selected, Modifier.alpha(1f - searchShown))
         }
         val r = results
-        if (r != null && r.isEmpty()) {
+        if (!loading && r != null && r.isEmpty()) {
             Text(
                 stringResource(R.string.guide_nothing, query.trim(), group?.label().orEmpty()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -174,7 +215,7 @@ fun GuideScreen(onPlay: (PlayRequest) -> Unit, modifier: Modifier = Modifier, vi
             )
         } else {
             val search = remember(r) { r?.let(::SearchGrid) }
-            Grid(viewModel, entryKey = if (search != null) "q:" + query.trim() else group, tv, search, play = play, details = { channel, p -> details = p.toHit(channel) })
+            Grid(viewModel, entryKey = if (search != null) "q:" + query.trim() else kept?.first ?: pages?.key?.group, tv, search, kept?.second ?: paged, loading && kept == null, gridFocus, play = play, details = { channel, p -> details = p.toHit(channel) })
         }
     }
 }
@@ -205,10 +246,12 @@ private fun Grid(
     entryKey: Any?,
     tv: Boolean,
     search: SearchGrid?,
+    paged: LazyPagingItems<ChannelRow>,
+    loading: Boolean,
+    gridFocus: FocusRequester,
     play: (Long) -> Unit,
     details: (ChannelRow, ProgrammeEntity) -> Unit,
 ) {
-    val paged = viewModel.channels.collectAsLazyPagingItems()
     val count = search?.channels?.size ?: paged.itemCount
     val channelAt: (Int) -> ChannelRow? = { i -> if (search != null) search.channels.getOrNull(i) else paged[i] }
     BackHandler(enabled = viewModel.gridFocused && !viewModel.isAtNow) { viewModel.backToNow() }
@@ -220,6 +263,11 @@ private fun Grid(
         val pxPerMs = with(density) { timelineWidth.toPx() } / GuideViewModel.SPAN_MS
         Column(Modifier.fillMaxSize()) {
             TimeHeader(viewModel, channelWidth, pxPerMs)
+            // Never the previous group's channels while the new ones load: they would pass for the new group.
+            if (loading) {
+                LoadingHint(Modifier.fillMaxSize())
+                return@Column
+            }
             // A new group or search starts at the top.
             val listState = key(entryKey) { rememberLazyListState() }
             val entry = rememberListEntry(listState, entryKey)
@@ -238,6 +286,7 @@ private fun Grid(
                 modifier = Modifier
                     .fillMaxSize()
                     .onFocusChanged { viewModel.gridFocused = it.hasFocus }
+                    .focusRequester(gridFocus)
                     .enterOn(entry.requester)
                     .then(if (tv) Modifier else Modifier.draggable(drag, Orientation.Horizontal)),
             ) {

@@ -115,7 +115,9 @@
     <string name="vod_recent">Nyligen tillagda</string>
     <string name="vod_empty">Inget här än.</string>
     <string name="vod_all_languages">Alla språk</string>
+    <string name="vod_all_movies">Alla filmer</string>
     <string name="vod_all_movies_in">Alla filmer · %1$s</string>
+    <string name="vod_all_series">Alla serier</string>
     <string name="vod_all_series_in">Alla serier · %1$s</string>
     <string name="vod_filter">Filtrera</string>
     <string name="vod_filter_value">%1$s</string>

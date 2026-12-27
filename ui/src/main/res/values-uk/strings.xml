@@ -124,7 +124,9 @@
     <string name="vod_recent">Нещодавно додані</string>
     <string name="vod_empty">Тут поки нічого немає.</string>
     <string name="vod_all_languages">Усі мови</string>
+    <string name="vod_all_movies">Усі фільми</string>
     <string name="vod_all_movies_in">Усі фільми · %1$s</string>
+    <string name="vod_all_series">Усі серіали</string>
     <string name="vod_all_series_in">Усі серіали · %1$s</string>
     <string name="vod_filter">Фільтр</string>
     <string name="vod_filter_value">%1$s</string>

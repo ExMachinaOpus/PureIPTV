@@ -115,7 +115,9 @@
     <string name="vod_recent">Nemrég hozzáadott</string>
     <string name="vod_empty">Itt még nincs semmi.</string>
     <string name="vod_all_languages">Minden nyelv</string>
+    <string name="vod_all_movies">Összes film</string>
     <string name="vod_all_movies_in">Összes film · %1$s</string>
+    <string name="vod_all_series">Összes sorozat</string>
     <string name="vod_all_series_in">Összes sorozat · %1$s</string>
     <string name="vod_filter">Szűrő</string>
     <string name="vod_filter_value">%1$s</string>

@@ -115,7 +115,9 @@
     <string name="vod_recent">Äskettäin lisätyt</string>
     <string name="vod_empty">Täällä ei ole vielä mitään.</string>
     <string name="vod_all_languages">Kaikki kielet</string>
+    <string name="vod_all_movies">Kaikki elokuvat</string>
     <string name="vod_all_movies_in">Kaikki elokuvat · %1$s</string>
+    <string name="vod_all_series">Kaikki sarjat</string>
     <string name="vod_all_series_in">Kaikki sarjat · %1$s</string>
     <string name="vod_filter">Suodata</string>
     <string name="vod_filter_value">%1$s</string>

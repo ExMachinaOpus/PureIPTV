@@ -119,7 +119,7 @@ class VodViewModel @AssistedInject constructor(
             c != null && all.contains(c) -> c
             // Categories are data classes with counts: match by id when the count changed.
             c is VodGroup.Category -> all.firstOrNull { it is VodGroup.Category && it.id == c.id } ?: all.first()
-            // Start on a real list: "Recently added" (or the first category / "All <language>"),
+            // Start on a real list: "Recently added" (or "All films" / "All <language>"),
             // not the personal shelves, which may hold a single title.
             else -> all.firstOrNull { it !is VodGroup.ContinueWatching && it !is VodGroup.Favorites } ?: all.first()
         }
@@ -145,6 +145,12 @@ class VodViewModel @AssistedInject constructor(
             coroutineScope { emit(PosterPages(PageKey(g.stableId(), f, s), browse.vodItems(kind, g, f, s).cachedIn(this))) }
         }
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    /**
+     * The posters of the current selection aren't in [pages] yet. For key handling: a key pressed right
+     * after another arrives before the screen has redrawn, when what it shows is still the old list.
+     */
+    val listPending: Boolean get() = pages.value?.key != pageKey.value
 
     fun setFilter(text: String) {
         _filter.value = text

@@ -116,7 +116,9 @@
     <string name="vod_recent">Προστέθηκαν πρόσφατα</string>
     <string name="vod_empty">Δεν υπάρχει τίποτα ακόμα.</string>
     <string name="vod_all_languages">Όλες οι γλώσσες</string>
+    <string name="vod_all_movies">Όλες οι ταινίες</string>
     <string name="vod_all_movies_in">Όλες οι ταινίες · %1$s</string>
+    <string name="vod_all_series">Όλες οι σειρές</string>
     <string name="vod_all_series_in">Όλες οι σειρές · %1$s</string>
     <string name="vod_filter">Φίλτρο</string>
     <string name="vod_filter_value">%1$s</string>

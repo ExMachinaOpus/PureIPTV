@@ -116,7 +116,9 @@
     <string name="vod_recent">Hiljuti lisatud</string>
     <string name="vod_empty">Siin pole veel midagi.</string>
     <string name="vod_all_languages">Kõik keeled</string>
+    <string name="vod_all_movies">Kõik filmid</string>
     <string name="vod_all_movies_in">Kõik filmid · %1$s</string>
+    <string name="vod_all_series">Kõik sarjad</string>
     <string name="vod_all_series_in">Kõik sarjad · %1$s</string>
     <string name="vod_filter">Filter</string>
     <string name="vod_filter_value">%1$s</string>

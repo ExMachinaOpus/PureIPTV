@@ -116,7 +116,9 @@
     <string name="vod_recent">Son eklenenler</string>
     <string name="vod_empty">Burada henüz bir şey yok.</string>
     <string name="vod_all_languages">Tüm diller</string>
+    <string name="vod_all_movies">Tüm filmler</string>
     <string name="vod_all_movies_in">Tüm filmler · %1$s</string>
+    <string name="vod_all_series">Tüm diziler</string>
     <string name="vod_all_series_in">Tüm diziler · %1$s</string>
     <string name="vod_filter">Filtre</string>
     <string name="vod_filter_value">%1$s</string>

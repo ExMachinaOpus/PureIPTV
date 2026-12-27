@@ -119,7 +119,9 @@
     <string name="vod_recent">Nedavno dodano</string>
     <string name="vod_empty">Ovdje još nema ničega.</string>
     <string name="vod_all_languages">Svi jezici</string>
+    <string name="vod_all_movies">Svi filmovi</string>
     <string name="vod_all_movies_in">Svi filmovi · %1$s</string>
+    <string name="vod_all_series">Sve serije</string>
     <string name="vod_all_series_in">Sve serije · %1$s</string>
     <string name="vod_filter">Filtar</string>
     <string name="vod_filter_value">%1$s</string>

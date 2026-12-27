@@ -53,6 +53,8 @@ sealed interface VodGroup {
     data object ContinueWatching : VodGroup
     data object Favorites : VodGroup
     data object RecentlyAdded : VodGroup
+    /** Every title in every language. */
+    data object All : VodGroup
     data class Category(val id: Long, val name: String, val sourceName: String?, val count: Int) : VodGroup
     /** Every title in one language ("All German movies"); code [NO_LANGUAGE] = language not stated. */
     data class Language(val code: String, val count: Int) : VodGroup
@@ -210,7 +212,8 @@ class BrowseRepository @Inject constructor(
             val categories = if (kind == VodKind.Movies) d.movieCategories(v.sourceIds, v.showAdult) else d.seriesCategories(v.sourceIds, v.showAdult)
             val recentCount = if (kind == VodKind.Movies) d.recentMovieCount(v.sourceIds) else d.recentSeriesCount(v.sourceIds)
             val favorites = user.favoriteKeys.map { keys -> keys.count { it.startsWith(prefix) } }
-            combine(categories, recentCount, favorites, continueKeys) { cats, recent, favs, cont ->
+            val hasTitles = if (kind == VodKind.Movies) d.hasMovies(v.sourceIds, v.showAdult) else d.hasSeries(v.sourceIds)
+            combine(categories, recentCount, favorites, continueKeys, hasTitles) { cats, recent, favs, cont, any ->
                 val names = v.sources.associate { it.id to it.name }
                 val order = v.sourceIds.withIndex().associate { it.value to it.index }
                 val multiSource = cats.map { it.sourceId }.distinct().size > 1
@@ -219,6 +222,7 @@ class BrowseRepository @Inject constructor(
                         if (cont.isNotEmpty()) add(VodGroup.ContinueWatching)
                         if (favs > 0) add(VodGroup.Favorites)
                         if (recent > 0) add(VodGroup.RecentlyAdded)
+                        if (any) add(VodGroup.All)
                     },
                     categories = cats.filter { it.count > 0 }
                         .sortedBy { order[it.sourceId] ?: Int.MAX_VALUE } // stable: keeps provider order inside a source
@@ -248,6 +252,9 @@ class BrowseRepository @Inject constructor(
             VodGroup.Favorites -> byPosterKeys(kind, user.favoriteKeys, q, sort, keepOrder = false)
             VodGroup.RecentlyAdded -> query { d, v ->
                 pager { if (movies) d.recentMovies(v.sourceIds, v.showAdult, q, o) else d.recentSeries(v.sourceIds, q, o) }
+            }
+            VodGroup.All -> query { d, v ->
+                pager { if (movies) d.allMovies(v.sourceIds, v.showAdult, q, o) else d.allSeries(v.sourceIds, q, o) }
             }
             is VodGroup.Category -> query { d, v ->
                 pager { if (movies) d.moviesIn(group.id, v.showAdult, q, o) else d.seriesIn(group.id, q, o) }

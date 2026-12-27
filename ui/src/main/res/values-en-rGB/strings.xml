@@ -18,6 +18,7 @@
     <string name="live_favorites">Favourites</string>
     <string name="genre_sports">Sport</string>
     <string name="genre_movies">Films</string>
+    <string name="vod_all_movies">All films</string>
     <string name="vod_all_movies_in">All %1$s films</string>
     <string name="vod_all_movies_not_stated">All films, language not stated</string>
     <string name="search_hint">Channels, programmes, films, series</string>

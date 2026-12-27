@@ -115,7 +115,9 @@
     <string name="vod_recent">Nyligt tilføjet</string>
     <string name="vod_empty">Der er intet her endnu.</string>
     <string name="vod_all_languages">Alle sprog</string>
+    <string name="vod_all_movies">Alle film</string>
     <string name="vod_all_movies_in">Alle film · %1$s</string>
+    <string name="vod_all_series">Alle serier</string>
     <string name="vod_all_series_in">Alle serier · %1$s</string>
     <string name="vod_filter">Filtrer</string>
     <string name="vod_filter_value">%1$s</string>

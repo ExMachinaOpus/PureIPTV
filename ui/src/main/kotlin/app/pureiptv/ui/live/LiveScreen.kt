@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -131,24 +132,28 @@ fun LiveScreen(
         val channelsFocus = remember { FocusRequester() }
         // Right pressed while the channels load: there is nothing to focus yet, so go there once there is.
         var enterWhenLoaded by remember { mutableStateOf(false) }
-        LaunchedEffect(loadingChannels, enterWhenLoaded) {
+        LaunchedEffect(loadingChannels, pages, enterWhenLoaded) {
             if (!loadingChannels && enterWhenLoaded) {
                 withFrameNanos { } // the list is placed now
+                if (viewModel.listPending) return@LaunchedEffect // still the old one
                 enterWhenLoaded = false
                 runCatching { channelsFocus.requestFocus() }
             }
         }
         val towardsChannels = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
-        // For the column next to the channels.
-        val waitForChannels = Modifier.onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            enterWhenLoaded = loadingChannels && event.key == towardsChannels
-            enterWhenLoaded
+        val waitForChannels: (KeyEvent) -> Boolean = { event ->
+            if (event.type == KeyEventType.KeyDown) {
+                enterWhenLoaded = (loadingChannels || viewModel.listPending) && event.key == towardsChannels
+                enterWhenLoaded
+            } else {
+                false
+            }
         }
         Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             LazyColumn(
                 Modifier.width(250.dp).fillMaxHeight().enterOn(selectedGroupFocus)
-                    .then(if (genres.isEmpty()) waitForChannels else Modifier),
+                    // Only without genres in between. Asks the ViewModel: see listPending.
+                    .onPreviewKeyEvent { viewModel.genres.value.isEmpty() && waitForChannels(it) },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
             ) {
@@ -170,7 +175,7 @@ fun LiveScreen(
             }
             if (genres.isNotEmpty()) {
                 LazyColumn(
-                    Modifier.width(190.dp).fillMaxHeight().enterOn(selectedGenreFocus).then(waitForChannels),
+                    Modifier.width(190.dp).fillMaxHeight().enterOn(selectedGenreFocus).onPreviewKeyEvent(waitForChannels),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     contentPadding = PaddingValues(vertical = 8.dp),
                 ) {

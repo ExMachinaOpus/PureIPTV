@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import app.pureiptv.core.data.db.ChannelRow
 import app.pureiptv.core.data.db.ProgrammeEntity
@@ -16,13 +15,14 @@ import app.pureiptv.core.data.library.LiveFilter
 import app.pureiptv.core.data.library.LiveGroup
 import app.pureiptv.core.data.library.UserRepository
 import app.pureiptv.ui.components.FocusMemory
+import app.pureiptv.ui.live.ChannelPages
 import app.pureiptv.ui.live.GroupList
 import app.pureiptv.ui.live.groupItems
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,12 +31,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** What a search in [group] found. [hits] null = not searching (fewer than two characters): the grid shows. */
+class GuideResults(val group: LiveGroup, val hits: List<ProgrammeHit>?)
 
 /**
  * The TV guide: a time grid of one channel group (favourites by default) and a search over the
@@ -75,9 +78,14 @@ class GuideViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val channels: Flow<PagingData<ChannelRow>> = group.filterNotNull().distinctUntilChanged()
-        .flatMapLatest { browse.channels(LiveFilter(it)) }
-        .cachedIn(viewModelScope)
+    /** A new [ChannelPages] per group, so the channels of the previous group never pass for the new one's. */
+    val pages: StateFlow<ChannelPages?> = group.filterNotNull().distinctUntilChanged()
+        .transformLatest { g ->
+            val filter = LiveFilter(g)
+            // Cached for as long as this group is the current one (survives the trip to the player).
+            coroutineScope { emit(ChannelPages(filter, browse.channels(filter).cachedIn(this))) }
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     fun selectGroup(group: LiveGroup) {
         chosenGroup.value = group
@@ -88,11 +96,10 @@ class GuideViewModel @Inject constructor(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    /** null = not searching (fewer than two characters): the grid shows. */
     /** Searches within the picked group (all channels, favourites, a country...). */
-    val results: StateFlow<List<ProgrammeHit>?> = combine(_query.debounce(250).map { it.trim() }.distinctUntilChanged(), group.filterNotNull()) { q, g -> q to g }
+    val results: StateFlow<GuideResults?> = combine(_query.debounce(250).map { it.trim() }.distinctUntilChanged(), group.filterNotNull()) { q, g -> q to g }
         .distinctUntilChanged()
-        .mapLatest { (q, g) -> if (q.length < MIN_QUERY) null else browse.searchGuide(q, g) }
+        .mapLatest { (q, g) -> GuideResults(g, if (q.length < MIN_QUERY) null else browse.searchGuide(q, g)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setQuery(text: String) {

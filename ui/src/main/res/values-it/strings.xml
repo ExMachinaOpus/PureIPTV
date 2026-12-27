@@ -119,7 +119,9 @@
     <string name="vod_recent">Aggiunti di recente</string>
     <string name="vod_empty">Ancora niente qui.</string>
     <string name="vod_all_languages">Tutte le lingue</string>
+    <string name="vod_all_movies">Tutti i film</string>
     <string name="vod_all_movies_in">Tutti i film · %1$s</string>
+    <string name="vod_all_series">Tutte le serie</string>
     <string name="vod_all_series_in">Tutte le serie · %1$s</string>
     <string name="vod_filter">Filtra</string>
     <string name="vod_filter_value">%1$s</string>

@@ -123,7 +123,9 @@
     <string name="vod_recent">Nedávno pridané</string>
     <string name="vod_empty">Zatiaľ tu nič nie je.</string>
     <string name="vod_all_languages">Všetky jazyky</string>
+    <string name="vod_all_movies">Všetky filmy</string>
     <string name="vod_all_movies_in">Všetky filmy · %1$s</string>
+    <string name="vod_all_series">Všetky seriály</string>
     <string name="vod_all_series_in">Všetky seriály · %1$s</string>
     <string name="vod_filter">Filter</string>
     <string name="vod_filter_value">%1$s</string>

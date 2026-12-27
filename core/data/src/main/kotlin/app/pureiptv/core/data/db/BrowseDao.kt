@@ -298,6 +298,21 @@ interface BrowseDao {
     )
     fun moviesWithoutLanguage(src: List<Long>, adult: Boolean, q: String, sort: Int): PagingSource<Int, PosterRow>
 
+    /** Every title, newest first, one entry per title; also those without a date. */
+    @Query(
+        """
+        SELECT id, source_id, item_key, title, year, poster AS image, rating, language FROM movie
+        WHERE source_id IN (:src) AND (adult = 0 OR :adult) AND search_key LIKE '%' || :q || '%'
+        GROUP BY item_key
+        ORDER BY CASE WHEN :sort = 0 THEN MAX(IFNULL(added_sec, 0)) END DESC, CASE WHEN :sort = 1 THEN search_key END ASC,
+                 CASE WHEN :sort = 2 THEN MAX(IFNULL(year, 0)) END DESC, CASE WHEN :sort = 3 THEN MAX(IFNULL(rating, 0)) END DESC, id
+        """,
+    )
+    fun allMovies(src: List<Long>, adult: Boolean, q: String, sort: Int): PagingSource<Int, PosterRow>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM movie WHERE source_id IN (:src) AND (adult = 0 OR :adult))")
+    fun hasMovies(src: List<Long>, adult: Boolean): Flow<Boolean>
+
     @Query("SELECT COUNT(*) FROM movie WHERE source_id IN (:src) AND added_sec IS NOT NULL")
     fun recentMovieCount(src: List<Long>): Flow<Int>
 
@@ -391,6 +406,21 @@ interface BrowseDao {
         """,
     )
     fun seriesWithoutLanguage(src: List<Long>, q: String, sort: Int): PagingSource<Int, PosterRow>
+
+    /** Every title, newest first, one entry per title; also those without a date. */
+    @Query(
+        """
+        SELECT id, source_id, item_key, title, year, cover AS image, rating, language FROM series
+        WHERE source_id IN (:src) AND search_key LIKE '%' || :q || '%'
+        GROUP BY item_key
+        ORDER BY CASE WHEN :sort = 0 THEN MAX(IFNULL(last_modified_sec, 0)) END DESC, CASE WHEN :sort = 1 THEN search_key END ASC,
+                 CASE WHEN :sort = 2 THEN MAX(IFNULL(year, 0)) END DESC, CASE WHEN :sort = 3 THEN MAX(IFNULL(rating, 0)) END DESC, id
+        """,
+    )
+    fun allSeries(src: List<Long>, q: String, sort: Int): PagingSource<Int, PosterRow>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM series WHERE source_id IN (:src))")
+    fun hasSeries(src: List<Long>): Flow<Boolean>
 
     @Query("SELECT COUNT(*) FROM series WHERE source_id IN (:src) AND last_modified_sec IS NOT NULL")
     fun recentSeriesCount(src: List<Long>): Flow<Int>

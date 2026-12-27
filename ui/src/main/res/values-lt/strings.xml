@@ -124,7 +124,9 @@
     <string name="vod_recent">Neseniai pridėta</string>
     <string name="vod_empty">Čia kol kas nieko nėra.</string>
     <string name="vod_all_languages">Visos kalbos</string>
+    <string name="vod_all_movies">Visi filmai</string>
     <string name="vod_all_movies_in">Visi filmai · %1$s</string>
+    <string name="vod_all_series">Visi serialai</string>
     <string name="vod_all_series_in">Visi serialai · %1$s</string>
     <string name="vod_filter">Filtras</string>
     <string name="vod_filter_value">%1$s</string>

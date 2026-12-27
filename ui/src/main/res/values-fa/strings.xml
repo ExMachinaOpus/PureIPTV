@@ -115,7 +115,9 @@
     <string name="vod_recent">اخیراً اضافه شده</string>
     <string name="vod_empty">هنوز چیزی اینجا نیست.</string>
     <string name="vod_all_languages">همه زبان‌ها</string>
+    <string name="vod_all_movies">همه فیلم‌ها</string>
     <string name="vod_all_movies_in">همه فیلم‌ها · %1$s</string>
+    <string name="vod_all_series">همه سریال‌ها</string>
     <string name="vod_all_series_in">همه سریال‌ها · %1$s</string>
     <string name="vod_filter">فیلتر</string>
     <string name="vod_filter_value">%1$s</string>

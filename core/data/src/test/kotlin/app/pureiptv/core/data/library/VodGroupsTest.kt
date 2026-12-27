@@ -9,7 +9,7 @@ class VodGroupsTest {
     private val action = VodGroup.Category(2, "EN | Action", null, 30)
     private val mixed = VodGroup.Category(3, "New films", null, 5)
     private val groups = VodGroups(
-        shelves = listOf(VodGroup.Favorites, VodGroup.RecentlyAdded),
+        shelves = listOf(VodGroup.Favorites, VodGroup.RecentlyAdded, VodGroup.All),
         categories = listOf(VodGroups.Entry("sv", drama), VodGroups.Entry("en", action), VodGroups.Entry(NO_LANGUAGE, mixed)),
     )
     private val languages = listOf(GroupCount("en", 31), GroupCount("sv", 22), GroupCount(NO_LANGUAGE, 5))
@@ -17,7 +17,7 @@ class VodGroupsTest {
     @Test
     fun `all languages shows the shelves and every category`() {
         assertThat(groups.of(null, languages))
-            .containsExactly(VodGroup.Favorites, VodGroup.RecentlyAdded, drama, action, mixed).inOrder()
+            .containsExactly(VodGroup.Favorites, VodGroup.RecentlyAdded, VodGroup.All, drama, action, mixed).inOrder()
     }
 
     @Test

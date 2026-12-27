@@ -131,6 +131,12 @@ class LiveViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
+    /**
+     * The channels of the current selection aren't in [pages] yet. For key handling: a key pressed right
+     * after another arrives before the screen has redrawn, when what it shows is still the old list.
+     */
+    val listPending: Boolean get() = pages.value?.key != filter.value
+
     val favoriteKeys: StateFlow<Set<String>> = user.favoriteKeys.map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 

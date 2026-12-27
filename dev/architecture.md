@@ -91,14 +91,16 @@ Built (first version):
   biggest-first is still the right start for most users.
   Selection follows focus. Genres are counted for all countries in one query and follow at once; the
   channel query is debounced, and a list that isn't there yet shows a spinner, never the previous
-  country's channels. Channels are ordered by how many streams/providers
+  country's channels (the guide does the same for its group). Channels are ordered by how many streams/providers
   carry them (a proxy for popularity), then provider order. Each row shows what's on now when the guide
   has it.
 - Language of a title or channel: a language stated in a defined field wins (M3U `tvg-language`, read by
   `DeclaredLanguage`); otherwise it is deduced from the title's label, its prefix, then the category name.
   The Xtream lists have no such field. It never affects channel matching. The same rule everywhere: a typed
   field beats pattern matching (the Xtream `year` / `release_date` beat a year in the title).
-- Movies/Series = groups (Continue watching, My list, Recently added, provider categories) → poster grid.
+- Movies/Series = groups (Continue watching, My list, Recently added, All films, provider categories) → poster grid.
+  "All films" also holds the titles without a date, which "Recently added" leaves out. It shows no
+  count: counting distinct titles is one more scan of the whole table.
   All languages' groups are loaded once and picking a language filters them in memory: their counts scan
   every title, which takes seconds on slow devices. Posters of the previous list are never left standing
   while the next ones load; a spinner shows instead (after 300 ms, so fast devices don't flicker).

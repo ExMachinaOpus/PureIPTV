@@ -123,7 +123,9 @@
     <string name="vod_recent">Nedavno dodano</string>
     <string name="vod_empty">Tu še ni ničesar.</string>
     <string name="vod_all_languages">Vsi jeziki</string>
+    <string name="vod_all_movies">Vsi filmi</string>
     <string name="vod_all_movies_in">Vsi filmi · %1$s</string>
+    <string name="vod_all_series">Vse serije</string>
     <string name="vod_all_series_in">Vse serije · %1$s</string>
     <string name="vod_filter">Filter</string>
     <string name="vod_filter_value">%1$s</string>

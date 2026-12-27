@@ -111,7 +111,9 @@
     <string name="vod_recent">Baru ditambahkan</string>
     <string name="vod_empty">Belum ada apa pun di sini.</string>
     <string name="vod_all_languages">Semua bahasa</string>
+    <string name="vod_all_movies">Semua film</string>
     <string name="vod_all_movies_in">Semua film · %1$s</string>
+    <string name="vod_all_series">Semua serial</string>
     <string name="vod_all_series_in">Semua serial · %1$s</string>
     <string name="vod_filter">Filter</string>
     <string name="vod_filter_value">%1$s</string>
