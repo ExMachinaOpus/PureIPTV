@@ -59,24 +59,41 @@ class SourceManager @Inject constructor(
         if (!started.compareAndSet(false, true)) return
         scope.launch {
             content.ensureHealthy()
-            val sourceIds = sourceDao.observeAll().first().map { it.id }.toSet()
             if (content.consumeRebuildFlag()) {
-                sourceIds.forEach(::refresh)
+                sourceDao.observeAll().first().forEach { refresh(it.id) }
             } else {
                 refreshStale(STALE_ON_START_MS)
             }
             val dao = content.importDao
-            dao.sourceIdsWithContent().filterNot { it in sourceIds }.forEach { dao.deleteSourceContent(it) }
+            // Sources are read after the content: one added in between must not lose what it imported.
+            val withContent = dao.sourceIdsWithContent()
+            val sourceIds = sourceDao.observeAll().first().map { it.id }.toSet()
+            withContent.filterNot { it in sourceIds }.forEach { dao.deleteSourceContent(it) }
         }
     }
 
-    /** Removes a source everywhere: running import, content (content.db), row (user.db), secret. */
-    suspend fun delete(sourceId: Long) {
-        synchronized(jobs) { jobs.remove(sourceId)?.cancel() }
-        content.importDao.deleteSourceContent(sourceId)
-        sourceDao.delete(sourceId)
-        credentials.remove(sourceId)
-        _imports.update { it - sourceId }
+    /**
+     * Removes a source everywhere: row (user.db), secret, running import, content (content.db). The row
+     * goes first, so the source is gone from every screen at once; its content can take many seconds on
+     * slow devices and follows in the background. Runs in the app scope: leaving the screen must not
+     * stop it halfway. If the app dies before the content is gone, [start] removes the rest.
+     */
+    fun delete(sourceId: Long) {
+        scope.launch {
+            sourceDao.delete(sourceId)
+            // After the row: an import started from here on finds no source and stops by itself.
+            val import = synchronized(jobs) { jobs.remove(sourceId) }
+            import?.cancel()
+            credentials.remove(sourceId)
+            _imports.update { it - sourceId }
+            // Until it has really stopped, the import may still store something.
+            if (import != null) {
+                import.join()
+                credentials.remove(sourceId)
+                _imports.update { it - sourceId }
+            }
+            content.importDao.deleteSourceContent(sourceId)
+        }
     }
 
     suspend fun setEnabled(sourceId: Long, enabled: Boolean) = sourceDao.setEnabled(sourceId, enabled)

@@ -156,7 +156,8 @@ programme(id, source_id, channel_key, start_ms, end_ms, title, subtitle, descrip
 Rules:
 - **No foreign keys across databases.** Content rows reference a source by `source_id` only.
   "Delete source → delete its content" is done in code (`SourceManager.delete` →
-  `ImportDao.deleteSourceContent`); at startup, content of sources that no longer exist is removed.
+  `ImportDao.deleteSourceContent`): the source's row goes first (it disappears at once), its content
+  follows in the background; at startup, content of sources that no longer exist is removed.
   Foreign keys are used only *inside* content.db (stream → channel, episode → series).
 - **User state uses stable item keys, never content.db row ids** (those change on every refresh,
   and the whole file can be rebuilt):

@@ -241,6 +241,7 @@ interface ImportDao {
         """
         SELECT source_id FROM category UNION SELECT source_id FROM live_stream
         UNION SELECT source_id FROM movie UNION SELECT source_id FROM series
+        UNION SELECT source_id FROM programme
         """,
     )
     suspend fun sourceIdsWithContent(): List<Long>

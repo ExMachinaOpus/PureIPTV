@@ -53,6 +53,7 @@ import app.pureiptv.ui.components.PrimaryButton
 import app.pureiptv.ui.components.SecondaryButton
 import app.pureiptv.ui.components.formatted
 import app.pureiptv.ui.components.importCounts
+import app.pureiptv.ui.components.isTv
 import app.pureiptv.ui.components.messageRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +73,7 @@ class LibraryViewModel @Inject constructor(
     fun refresh(sourceId: Long) = manager.refresh(sourceId)
     fun setEnabled(sourceId: Long, enabled: Boolean) = viewModelScope.launch { manager.setEnabled(sourceId, enabled) }
     fun moveUp(sourceId: Long) = viewModelScope.launch { manager.moveUp(sourceId) }
-    fun delete(sourceId: Long) = viewModelScope.launch { manager.delete(sourceId) }
+    fun delete(sourceId: Long) = manager.delete(sourceId)
     fun setShowAdult(show: Boolean) = viewModelScope.launch { user.setShowAdult(show) }
     suspend fun guideUrl(sourceId: Long): String = manager.guideUrl(sourceId).orEmpty()
     fun setGuideUrl(sourceId: Long, url: String) = viewModelScope.launch { manager.setGuideUrl(sourceId, url) }
@@ -83,6 +84,8 @@ fun LibraryScreen(onAddSource: () -> Unit, onAbout: () -> Unit, modifier: Modifi
     val state by viewModel.state.collectAsStateWithLifecycle(LibrarySummary())
     val showAdult by viewModel.showAdult.collectAsStateWithLifecycle(false)
     val entry = remember { FocusRequester() }
+    val addSource = remember { FocusRequester() }
+    val tv = isTv
 
     Column(
         // Entering from the tabs always lands on the first source's Refresh, never on a nearby
@@ -96,12 +99,22 @@ fun LibraryScreen(onAddSource: () -> Unit, onAbout: () -> Unit, modifier: Modifi
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         state.sources.forEachIndexed { i, row ->
-            SourceCard(row = row, first = i == 0, viewModel = viewModel, refreshModifier = if (i == 0) Modifier.focusRequester(entry) else Modifier)
+            SourceCard(
+                row = row,
+                first = i == 0,
+                viewModel = viewModel,
+                onDelete = {
+                    // The card goes away with the focused button in it: move focus to one that stays.
+                    if (tv) runCatching { addSource.requestFocus() }
+                    viewModel.delete(row.source.id)
+                },
+                refreshModifier = if (i == 0) Modifier.focusRequester(entry) else Modifier,
+            )
         }
         SecondaryButton(
             stringResource(R.string.library_add_source),
             onAddSource,
-            if (state.sources.isEmpty()) Modifier.focusRequester(entry) else Modifier,
+            Modifier.focusRequester(addSource).then(if (state.sources.isEmpty()) Modifier.focusRequester(entry) else Modifier),
         )
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
         SecondaryButton(
@@ -113,7 +126,7 @@ fun LibraryScreen(onAddSource: () -> Unit, onAbout: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun SourceCard(row: SourceSummary, first: Boolean, viewModel: LibraryViewModel, refreshModifier: Modifier) {
+private fun SourceCard(row: SourceSummary, first: Boolean, viewModel: LibraryViewModel, onDelete: () -> Unit, refreshModifier: Modifier) {
     val source = row.source
     var confirmDelete by remember(source.id) { mutableStateOf(false) }
     var editGuide by remember(source.id) { mutableStateOf(false) }
@@ -157,7 +170,7 @@ private fun SourceCard(row: SourceSummary, first: Boolean, viewModel: LibraryVie
                 SecondaryButton(
                     stringResource(if (confirmDelete) R.string.sources_delete_confirm else R.string.sources_delete),
                     {
-                        if (confirmDelete) viewModel.delete(source.id) else confirmDelete = true
+                        if (confirmDelete) onDelete() else confirmDelete = true
                     },
                 )
             }
