@@ -155,6 +155,7 @@ class PlayerFactory @Inject constructor(
                 /* bufferForPlaybackMs = */ 1_000,
                 /* bufferForPlaybackAfterRebufferMs = */ 2_500,
             )
+            .setTargetBufferBytes(bufferBytes(Runtime.getRuntime().maxMemory()))
             .build()
 
         val player = ExoPlayer.Builder(context, renderers)
@@ -185,6 +186,15 @@ class PlayerFactory @Inject constructor(
     }
 
     companion object {
+        /**
+         * How much of a stream to hold, given the most memory the app may use ([maxMemory]). The buffer
+         * lives in that memory, and Media3's own limit is the same on every device: a high-bitrate film
+         * would fill nearly all of it on a small TV stick.
+         */
+        @OptIn(UnstableApi::class)
+        internal fun bufferBytes(maxMemory: Long): Int =
+            (maxMemory / 3).coerceAtMost(DefaultLoadControl.DEFAULT_MUXED_BUFFER_SIZE.toLong()).toInt()
+
         /** Neutral UA. Some providers block unknown agents; per-stream UA from the playlist wins. */
         const val DEFAULT_USER_AGENT = "Mozilla/5.0 (Linux; Android) PureIPTV"
     }

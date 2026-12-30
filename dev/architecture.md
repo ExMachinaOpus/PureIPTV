@@ -178,6 +178,8 @@ Rules:
 ## 6. Playback
 
 - Media3 ExoPlayer, configured only in `PlayerFactory` (OkHttp data source, tuned buffers, decoder fallback).
+  The buffer holds at most 50 s, and at most a third of the memory the app may use: Media3's fixed
+  limit (144 MB) nearly fills it on devices with 1 GB of RAM.
 - Per-stream headers (`User-Agent`, `Referer`) from the playlist are applied per `MediaItem`.
 - Xtream live plays MPEG-TS (`.ts`) first and HLS (`.m3u8`, when `allowed_output_formats` has it) as
   fallback: real panels often advertise HLS but return 403 on its segments (seen with a real provider).
